@@ -1,0 +1,104 @@
+Scanning
+
+Scanner(lexer) takes in raw source code as series of char and groups it into chunks called TOKENS
+
+Lexemes and TOKENS
+-------------------
+
+var lang = "lox" ;
+lexical analysis => scan chars and group them together on smallest seqs that make sense => each blob is a lexeme
+ var, lang, =, "lox", ;
+Token => when take a lexeme and bundle it together with data -> has data like:
+
+1. Token Type
+Keywords are main to grammar, can do str comp but slow. instead when we see lexeme we remember the kind.
+Enums? to represent fixed number of known values (constants)
+2. Literal values: lexemes for literals like number and str.
+3. Location info: highly useful to show error line in 
+
+We take all this data and create the class Token
+
+The Scanner is a loop
+    1. take first char, figure out lexeme
+    2. after figuring out consume that char and rest of lexeme chars.
+    3. reaching end of that lexeme produces a token.
+    4. loop back
+
+kinda like regex when matching the lexeme chars
+rules that say how a PL groups chars to lexemes -> lexical grammar
+
+The Scanner class
+we take the source code as a string and process it to find all tokens and then finally add EOF after all tokens found
+To find the lexemes 
+    1. we take a single char and scan for a single token, match the token type and add it to the token list
+    2. for two chars we match the first char and then the preceding char, to create the token type 
+    3. for / we see if its followed by / for comment else its a slash
+    4. then we kinda continue the loop by doing nothing when we encounter tabs, spaces and newlines
+    5. if we encounter string literal by matching with first '"'
+        1. peek till last " or reach is at end
+        2. throw error if not terminated with "
+        3. add to token, with token type and literal value 
+    6. numerical literals = a series of digit followed by . and more trailing digits
+        1. No leading or trailing .
+        2. add to default case for leading digit
+        3. we peek till isDigit
+        4. if . we consume it and continue
+        5. we add token as number and double as parse
+    7. reseved words and identifiers (maximal munch -> when two matches for same code -< return the one matching the most char)
+        1. add to default for isAlpha()
+        2. call identifier to see alphanumeric()
+        3. to handle keywords, we create a map with keywords and tokentypes, after getting identifier we see if anything matches in the map.
+        4. if match we add that type, else we keep type as IDENTIFIER
+
+--------------------------------------AI Content below----------------------------
+Two-Pointer Scanning Strategy
+------------------------------
+
+The scanner uses TWO pointers to track position in source code:
+
+1. **start**: Marks the BEGINNING of the current lexeme being scanned
+   - Set to `current` at the start of each token scan
+   - Stays fixed while scanning a complete lexeme
+   
+2. **current**: The ACTIVE pointer that moves through characters
+   - Advances as we consume characters with `advance()`
+   - Points to the next character to be processed
+
+Example: Scanning "var x = 123;"
+var x = 123;
+^
+start=0, current=0 -> scan 'v', 'a', 'r'
+var x = 123;
+^ ^
+start=0, current=3 -> lexeme = source.substring(0,3) = "var"
+^ ^
+start=4, current=5 -> next token starts, scan 'x'
+
+**Creating the lexeme**: `source.substring(start, current)`
+- Captures all characters from start (inclusive) to current (exclusive)
+- After adding token, `start` moves to `current` for next lexeme
+
+
+Lookahead with peek()
+----------------------
+
+**peek()**: Look at the current character WITHOUT consuming it
+- Returns `source.charAt(current)` but does NOT increment `current`
+- Returns `'\0'` if at end of source (sentinel value)
+- Used for deciding whether to continue or stop scanning
+
+**peekNext()**: Look TWO characters ahead
+- Returns `source.charAt(current + 1)`
+- Used for cases like checking digit after '.' in numbers
+- Also returns `'\0'` if out of bounds
+
+**Difference from advance()**:
+- `advance()`: Returns character AND moves `current` forward (consumes)
+- `peek()`: Returns character but keeps `current` in place (doesn't consume)
+
+Example use in numbers:
+```java
+while (isDigit(peek())) advance();  // consume all digits
+if (peek() == '.' && isDigit(peekNext())) {  // look ahead before consuming '.'
+    advance();  // now consume the '.'
+}

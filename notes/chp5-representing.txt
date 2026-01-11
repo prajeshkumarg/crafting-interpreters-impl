@@ -1,0 +1,4 @@
+Previously we generated tokens, next chapter we will create parse that takes the token to create a more complex representation
+this chapter we define what that representation is 
+Grammar; A -> B any place with use of A can be replaced with B
+Regular grammar
